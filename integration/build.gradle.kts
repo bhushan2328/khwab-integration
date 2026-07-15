@@ -1,14 +1,10 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    id("org.jetbrains.kotlin.jvm")
     `java-library`
 }
 
 group = "com.toblad.khwab"
 version = "1.0.0"
-
-repositories {
-    mavenCentral()
-}
 
 java {
     toolchain {
