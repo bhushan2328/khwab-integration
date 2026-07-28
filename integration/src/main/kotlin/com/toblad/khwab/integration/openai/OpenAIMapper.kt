@@ -2,21 +2,22 @@ package com.toblad.khwab.integration.openai
 
 import com.toblad.khwab.core.knowledge.KnowledgeRecord
 import com.toblad.khwab.core.knowledge.KnowledgeType
+import com.toblad.khwab.integration.llm.LLMResponse
 
 /**
- * Maps OpenAI models into Khwab domain models.
+ * Maps LLM responses into Khwab domain models.
  */
 class OpenAIMapper {
 
     /**
-     * Converts an OpenAI response into a KnowledgeRecord.
+     * Converts an LLM response into a KnowledgeRecord.
      *
      * Returns null if the response was unsuccessful or contained
      * no usable content.
      */
     fun toKnowledgeRecord(
         query: String,
-        response: OpenAIResponse
+        response: LLMResponse
     ): KnowledgeRecord? {
 
         if (!response.success) {
