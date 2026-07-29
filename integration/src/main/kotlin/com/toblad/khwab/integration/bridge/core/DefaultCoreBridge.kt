@@ -1,6 +1,7 @@
 package com.toblad.khwab.integration.bridge.core
 
 import com.toblad.khwab.core.brain.CognitiveCoordinator
+import com.toblad.khwab.core.response.ResponseGenerator
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
 import com.toblad.khwab.integration.model.error.IntegrationError
@@ -11,6 +12,8 @@ class DefaultCoreBridge : CoreBridge {
 
     private val coordinator = CognitiveCoordinator()
 
+    private val responseGenerator = ResponseGenerator()
+
     override fun process(
         request: IntegrationRequest
     ): IntegrationResponse {
@@ -19,40 +22,33 @@ class DefaultCoreBridge : CoreBridge {
 
         return try {
 
-            val result = coordinator.process(request.input)
-            val plan = result.plan
+            // Execute the cognitive pipeline exactly once.
+            val cognitiveResult = coordinator.process(request.input)
 
-            if (plan == null || plan.steps.isEmpty()) {
+            // Generate the user-facing response.
+            val assistantResponse =
+                responseGenerator.generate(cognitiveResult)
 
-                IntegrationResponse(
-                    success = false,
-                    error = IntegrationError(
-                        code = "NO_PLAN",
-                        message = "No executable plan generated."
-                    ),
-                    metadata = IntegrationMetadata(
-                        processingTimeMillis = System.currentTimeMillis() - startTime,
-                        timestamp = System.currentTimeMillis()
-                    )
+            val plan = cognitiveResult.plan
+
+            IntegrationResponse(
+                success = true,
+                message = assistantResponse.text,
+                executionPlan = plan?.steps
+                    ?.firstOrNull()
+                    ?.let { step ->
+                        ExecutionPlan(
+                            action = step.action.name,
+                            target = step.target,
+                            parameters = step.parameters
+                        )
+                    },
+                metadata = IntegrationMetadata(
+                    processingTimeMillis =
+                        System.currentTimeMillis() - startTime,
+                    timestamp = System.currentTimeMillis()
                 )
-
-            } else {
-
-                val step = plan.steps.first()
-
-                IntegrationResponse(
-                    success = true,
-                    executionPlan = ExecutionPlan(
-                        action = step.action.name,
-                        target = step.target,
-                        parameters = step.parameters
-                    ),
-                    metadata = IntegrationMetadata(
-                        processingTimeMillis = System.currentTimeMillis() - startTime,
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
-            }
+            )
 
         } catch (e: Exception) {
 
@@ -63,7 +59,8 @@ class DefaultCoreBridge : CoreBridge {
                     message = e.message ?: "Unknown error"
                 ),
                 metadata = IntegrationMetadata(
-                    processingTimeMillis = System.currentTimeMillis() - startTime,
+                    processingTimeMillis =
+                        System.currentTimeMillis() - startTime,
                     timestamp = System.currentTimeMillis()
                 )
             )
