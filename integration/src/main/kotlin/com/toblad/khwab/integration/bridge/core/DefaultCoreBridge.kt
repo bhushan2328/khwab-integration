@@ -1,6 +1,12 @@
 package com.toblad.khwab.integration.bridge.core
 
+import com.toblad.khwab.core.brain.BrainV2
 import com.toblad.khwab.core.brain.CognitiveCoordinator
+import com.toblad.khwab.core.execution.CoreStepExecutor
+import com.toblad.khwab.core.execution.ExecutionContext
+import com.toblad.khwab.core.execution.ExecutionEngine
+import com.toblad.khwab.core.execution.ExecutionResult
+import com.toblad.khwab.core.knowledge.KnowledgeEngine
 import com.toblad.khwab.core.response.ResponseGenerator
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
@@ -10,7 +16,24 @@ import com.toblad.khwab.integration.model.metadata.IntegrationMetadata
 
 class DefaultCoreBridge : CoreBridge {
 
-    private val coordinator = CognitiveCoordinator()
+    /**
+     * Shared stateful components.
+     */
+    private val knowledgeEngine = KnowledgeEngine()
+
+    private val brain = BrainV2(
+        knowledgeEngine = knowledgeEngine
+    )
+
+    private val coordinator = CognitiveCoordinator(
+        brain = brain
+    )
+
+    private val executionEngine = ExecutionEngine(
+        CoreStepExecutor(
+            knowledge = knowledgeEngine
+        )
+    )
 
     private val responseGenerator = ResponseGenerator()
 
@@ -22,27 +45,46 @@ class DefaultCoreBridge : CoreBridge {
 
         return try {
 
-            // Execute the cognitive pipeline exactly once.
-            val cognitiveResult = coordinator.process(request.input)
+            val cognitiveResult =
+                coordinator.process(request.input)
 
-            // Generate the user-facing response.
+            /**
+             * Execute the generated plan and keep the result.
+             */
+            val executionResult: ExecutionResult? =
+                cognitiveResult.plan?.let { plan ->
+                    executionEngine.execute(
+                        ExecutionContext(
+                            plan = plan
+                        )
+                    )
+                }
+
+            /**
+             * Generate the final response using both
+             * the cognitive and execution results.
+             */
             val assistantResponse =
-                responseGenerator.generate(cognitiveResult)
+                responseGenerator.generate(
+                    cognitive = cognitiveResult,
+                    execution = executionResult
+                )
 
-            val plan = cognitiveResult.plan
+            val firstStep =
+                cognitiveResult.plan
+                    ?.steps
+                    ?.firstOrNull()
 
             IntegrationResponse(
                 success = true,
                 message = assistantResponse.text,
-                executionPlan = plan?.steps
-                    ?.firstOrNull()
-                    ?.let { step ->
-                        ExecutionPlan(
-                            action = step.action.name,
-                            target = step.target,
-                            parameters = step.parameters
-                        )
-                    },
+                executionPlan = firstStep?.let {
+                    ExecutionPlan(
+                        action = it.action.name,
+                        target = it.target,
+                        parameters = it.parameters
+                    )
+                },
                 metadata = IntegrationMetadata(
                     processingTimeMillis =
                         System.currentTimeMillis() - startTime,
