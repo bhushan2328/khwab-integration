@@ -1,0 +1,119 @@
+package com.toblad.khwab.integration.execution
+
+import com.toblad.khwab.core.model.ActionType
+import com.toblad.khwab.core.model.Plan
+import com.toblad.khwab.integration.model.execution.ExecutionPlan
+
+/**
+ * Converts a Core Plan into an Integration ExecutionPlan.
+ *
+ * This adapter is the boundary between khwab-core
+ * and platform-specific execution.
+ */
+object PlanExecutionAdapter {
+
+    /**
+     * Converts the first PlanStep into an ExecutionPlan.
+     *
+     * Future versions will support multi-step plans.
+     */
+    fun adapt(plan: Plan): ExecutionPlan {
+
+        val step = plan.steps.firstOrNull()
+            ?: return ExecutionPlan(
+                action = "UNKNOWN",
+                target = "",
+                response = "No executable action found."
+            )
+
+        return when (step.action) {
+
+            ActionType.OPEN_APP ->
+                ExecutionPlan(
+                    action = "OPEN_APP",
+                    target = step.target
+                )
+
+            ActionType.CALL_CONTACT ->
+                ExecutionPlan(
+                    action = "CALL_CONTACT",
+                    target = step.target
+                )
+
+            ActionType.SEND_MESSAGE ->
+                ExecutionPlan(
+                    action = "SEND_MESSAGE",
+                    target = step.target
+                )
+
+            ActionType.PLAY_MEDIA ->
+                ExecutionPlan(
+                    action = "PLAY_MEDIA",
+                    target = step.target
+                )
+
+            ActionType.SEARCH_WEB ->
+                ExecutionPlan(
+                    action = "SEARCH_WEB",
+                    target = step.target
+                )
+
+            ActionType.CHANGE_SETTING ->
+                ExecutionPlan(
+                    action = "CHANGE_SETTING",
+                    target = step.target
+                )
+
+            ActionType.GET_TIME ->
+                ExecutionPlan(
+                    action = "GET_TIME"
+                )
+
+            ActionType.GET_DATE ->
+                ExecutionPlan(
+                    action = "GET_DATE"
+                )
+
+            ActionType.REMEMBER ->
+                ExecutionPlan(
+                    action = "REMEMBER"
+                )
+
+            ActionType.RECALL ->
+                ExecutionPlan(
+                    action = "RECALL"
+                )
+
+            ActionType.FORGET ->
+                ExecutionPlan(
+                    action = "FORGET"
+                )
+
+            ActionType.ACTIVATE_AURA ->
+                ExecutionPlan(
+                    action = "ACTIVATE_AURA"
+                )
+
+            ActionType.DEACTIVATE_AURA ->
+                ExecutionPlan(
+                    action = "DEACTIVATE_AURA"
+                )
+
+            ActionType.TOGGLE_AURA ->
+                ExecutionPlan(
+                    action = "TOGGLE_AURA"
+                )
+
+            ActionType.REFRESH_AURA ->
+                ExecutionPlan(
+                    action = "REFRESH_AURA"
+                )
+
+            ActionType.UNKNOWN ->
+                ExecutionPlan(
+                    action = "UNKNOWN",
+                    response = "Unknown action."
+                )
+        }
+    }
+}
