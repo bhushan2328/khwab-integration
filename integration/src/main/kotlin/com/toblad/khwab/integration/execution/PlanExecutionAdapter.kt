@@ -109,6 +109,11 @@ object PlanExecutionAdapter {
                     action = "REFRESH_AURA"
                 )
 
+            ActionType.PREVIEW_AURA_WEATHER ->
+                ExecutionPlan(
+                    action = "PREVIEW_AURA_WEATHER"
+                )
+
             ActionType.UNKNOWN ->
                 ExecutionPlan(
                     action = "UNKNOWN",
