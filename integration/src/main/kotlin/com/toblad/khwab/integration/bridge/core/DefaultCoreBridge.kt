@@ -14,14 +14,15 @@ import com.toblad.khwab.core.memory.permanent.internal.RamPermanentMemory
 import com.toblad.khwab.core.response.ResponseGenerator
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
+import com.toblad.khwab.integration.llm.LLMClient
 import com.toblad.khwab.integration.llm.LLMService
 import com.toblad.khwab.integration.model.error.IntegrationError
 import com.toblad.khwab.integration.model.execution.ExecutionPlan
 import com.toblad.khwab.integration.model.metadata.IntegrationMetadata
-import com.toblad.khwab.integration.openai.OpenAIClient
 import com.toblad.khwab.integration.openai.OpenAIConfig
 import com.toblad.khwab.integration.openai.OpenAIKnowledgeProvider
 import com.toblad.khwab.integration.openai.PromptBuilder
+import java.io.Closeable
 
 class DefaultCoreBridge(
 
@@ -38,25 +39,22 @@ class DefaultCoreBridge(
     private val temporaryKnowledge: TemporaryKnowledgeRepository? = null,
 
     /**
-     * Optional OpenAI config.
+     * Optional LLM client (Gemini, OpenRouter, fallback, etc.).
      * When null, external knowledge acquisition is disabled.
      */
-    private val openAIConfig: OpenAIConfig? = null
+    private val llmClient: LLMClient? = null
 
 ) : CoreBridge {
-
-    /** OpenAIClient lifecycle — closed on [shutdown] if created here. */
-    private val openAIClient: OpenAIClient? = openAIConfig?.let { OpenAIClient(it) }
 
     /**
      * Shared stateful components.
      */
     private val knowledgeEngine = KnowledgeEngine(
         memory = permanentMemory,
-        externalProvider = openAIClient?.let { client ->
+        externalProvider = llmClient?.let { client ->
             OpenAIKnowledgeProvider(
                 llmService = LLMService(client),
-                config = openAIConfig!!
+                config = OpenAIConfig(apiKey = "", model = "gemini-2.0-flash")
             )
         },
         temporaryKnowledge = temporaryKnowledge
@@ -168,6 +166,6 @@ class DefaultCoreBridge(
     }
 
     fun shutdown() {
-        openAIClient?.close()
+        (llmClient as? Closeable)?.close()
     }
 }
