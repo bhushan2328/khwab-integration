@@ -45,12 +45,21 @@ class GeminiClient(
 
     @Serializable
     private data class GenerateContentRequest(
-        val contents: List<Content>
+        val contents: List<Content>,
+        @SerialName("systemInstruction") val systemInstruction: Content? = null,
+        @SerialName("generationConfig") val generationConfig: GenerationConfig? = null
+    )
+
+    @Serializable
+    private data class GenerationConfig(
+        @SerialName("maxOutputTokens") val maxOutputTokens: Int = 1024,
+        val temperature: Double = 0.4
     )
 
     @Serializable
     private data class Content(
-        val parts: List<Part>
+        val parts: List<Part>,
+        val role: String? = null
     )
 
     @Serializable
@@ -84,7 +93,14 @@ class GeminiClient(
             setBody(
                 GenerateContentRequest(
                     contents = listOf(
-                        Content(parts = listOf(Part(text = request.prompt)))
+                        Content(
+                            parts = listOf(Part(text = request.prompt)),
+                            role = "user"
+                        )
+                    ),
+                    generationConfig = GenerationConfig(
+                        maxOutputTokens = maxOf(request.maxTokens, 1024),
+                        temperature = request.temperature
                     )
                 )
             )

@@ -1,11 +1,18 @@
 package com.toblad.khwab.integration.openai
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 /**
  * Builds a set of prompts for enriched knowledge acquisition.
  *
  * Accepts optional [memoryContext] (facts from permanent/temporary memory)
  * and [conversationHistory] (last N turns) so answers are personalised and
  * multi-turn coherent.
+ *
+ * Every prompt includes the current date and time so Gemini always has
+ * accurate temporal context (e.g. "what day is today?", "latest news").
  *
  * For each user query, three prompts are generated:
  *   1. [buildPrimary]  — direct answer to the question.
@@ -35,6 +42,8 @@ class RelatedPromptBuilder {
         memoryContext: String = "",
         conversationHistory: List<Pair<String, String>> = emptyList()
     ): String {
+        val dateTime = currentDateTime()
+
         val memoryBlock = if (memoryContext.isNotBlank())
             "\n\nRelevant context already known about this user:\n$memoryContext\n"
         else ""
@@ -47,7 +56,9 @@ class RelatedPromptBuilder {
         } else ""
 
         return """
-You are Khwab, a smart personal AI assistant.$memoryBlock$historyBlock
+You are Khwab, a smart personal AI assistant.
+Current date and time: $dateTime$memoryBlock$historyBlock
+
 Answer the user's latest question accurately and helpfully.
 
 Format your answer clearly:
@@ -64,11 +75,14 @@ $query
     }
 
     fun buildContext(query: String, memoryContext: String = ""): String {
+        val dateTime = currentDateTime()
         val contextBlock = if (memoryContext.isNotBlank())
             "\n\nRelevant context already known:\n$memoryContext\n"
         else ""
         return """
-You are Khwab, a smart personal AI assistant.$contextBlock
+You are Khwab, a smart personal AI assistant.
+Current date and time: $dateTime$contextBlock
+
 Provide a concise background and context explanation for the following topic.
 Keep it to 2–3 sentences. Do not repeat the direct answer — focus on context.
 
@@ -77,8 +91,11 @@ $query
 """.trimIndent()
     }
 
-    fun buildRelated(query: String): String = """
+    fun buildRelated(query: String): String {
+        val dateTime = currentDateTime()
+        return """
 You are Khwab, a smart personal AI assistant.
+Current date and time: $dateTime
 
 List 3–5 concise related facts about the following topic that would be useful
 for a personal assistant to remember. Format as a numbered list.
@@ -86,4 +103,8 @@ for a personal assistant to remember. Format as a numbered list.
 Topic:
 $query
 """.trimIndent()
+    }
+
+    private fun currentDateTime(): String =
+        SimpleDateFormat("EEEE, d MMMM yyyy, HH:mm z", Locale.ENGLISH).format(Date())
 }
