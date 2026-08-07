@@ -130,6 +130,17 @@ object PlanExecutionAdapter {
                     action = "PREVIEW_AURA_WEATHER"
                 )
 
+            ActionType.REMEMBER_PERMANENT ->
+                ExecutionPlan(
+                    action = "REMEMBER_PERMANENT"
+                )
+
+            ActionType.FORGET_LEARNED ->
+                ExecutionPlan(
+                    action = "FORGET_LEARNED",
+                    target = step.target
+                )
+
             ActionType.UNKNOWN ->
                 ExecutionPlan(
                     action = "UNKNOWN",

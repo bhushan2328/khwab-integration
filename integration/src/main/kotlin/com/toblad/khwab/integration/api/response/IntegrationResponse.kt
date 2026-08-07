@@ -45,5 +45,25 @@ data class IntegrationResponse(
     /**
      * Error information if processing failed.
      */
-    val error: IntegrationError? = null
+    val error: IntegrationError? = null,
+
+    /**
+     * When true, the Android layer should schedule a background
+     * [com.toblad.khwab.background.KnowledgeAcquisitionWorker] to
+     * acquire knowledge from ChatGPT.
+     */
+    val requiresAcquisition: Boolean = false,
+
+    /**
+     * The query string to use for knowledge acquisition.
+     * Non-null when [requiresAcquisition] is true.
+     */
+    val acquisitionQuery: String? = null,
+
+    /**
+     * When non-null, the Android layer should delete temporary knowledge
+     * records matching this key from [TemporaryKnowledgeRepository].
+     * Set when the user asks Khwab to forget learned knowledge.
+     */
+    val forgetLearnedKey: String? = null
 )
