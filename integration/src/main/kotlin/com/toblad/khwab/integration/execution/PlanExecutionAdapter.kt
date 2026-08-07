@@ -89,6 +89,22 @@ object PlanExecutionAdapter {
                     action = "FORGET"
                 )
 
+            ActionType.REMEMBER_REPLACE ->
+                ExecutionPlan(
+                    action = "REMEMBER_REPLACE"
+                )
+
+            ActionType.REMEMBER_KEEP_BOTH ->
+                ExecutionPlan(
+                    action = "REMEMBER_KEEP_BOTH"
+                )
+
+            ActionType.DELETE_MEMORY ->
+                ExecutionPlan(
+                    action = "DELETE_MEMORY",
+                    target = step.target
+                )
+
             ActionType.ACTIVATE_AURA ->
                 ExecutionPlan(
                     action = "ACTIVATE_AURA"
