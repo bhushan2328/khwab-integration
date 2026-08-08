@@ -1,4 +1,4 @@
-package com.toblad.khwab.integration.openai
+package com.toblad.khwab.integration.llm.providers
 
 /**
  * Builds prompts for LLM knowledge queries.

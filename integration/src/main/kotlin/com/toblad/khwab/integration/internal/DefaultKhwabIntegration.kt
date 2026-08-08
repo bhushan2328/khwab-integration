@@ -12,6 +12,7 @@ class DefaultKhwabIntegration(
     private val coreBridge: CoreBridge
 ) : KhwabIntegration {
 
+    @Volatile
     private var initialized = false
 
     override fun initialize() {
@@ -29,6 +30,7 @@ class DefaultKhwabIntegration(
     }
 
     override fun shutdown() {
+        coreBridge.shutdown()
         initialized = false
     }
 

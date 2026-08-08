@@ -20,9 +20,9 @@ import com.toblad.khwab.integration.llm.LLMService
 import com.toblad.khwab.integration.model.error.IntegrationError
 import com.toblad.khwab.integration.model.execution.ExecutionPlan
 import com.toblad.khwab.integration.model.metadata.IntegrationMetadata
-import com.toblad.khwab.integration.openai.OpenAIConfig
-import com.toblad.khwab.integration.openai.OpenAIKnowledgeProvider
-import com.toblad.khwab.integration.openai.PromptBuilder
+import com.toblad.khwab.integration.llm.providers.OpenAIConfig
+import com.toblad.khwab.integration.llm.providers.OpenAIKnowledgeProvider
+import com.toblad.khwab.integration.llm.providers.PromptBuilder
 import java.io.Closeable
 
 /** Single source for the Gemini model name used across the integration layer. */
@@ -164,17 +164,18 @@ class DefaultCoreBridge(
         }
     }
 
-    fun shutdown() {
+    override fun shutdown() {
         (llmClient as? Closeable)?.close()
     }
 
     override fun conversationHistory(): List<Pair<String, String>> {
+        // ConversationHistory stores only user utterances — there is no assistant
+        // response interleaved in the list. Label every entry as "User" accurately
+        // rather than guessing role by even/odd index.
         return coordinator.brain().conversationEngine.session.history
             .all()
             .takeLast(12)
-            .mapIndexed { idx, text ->
-                val role = if (idx % 2 == 0) "User" else "Khwab"
-                role to text
-            }
+            .map { text -> "User" to text }
     }
 }
+

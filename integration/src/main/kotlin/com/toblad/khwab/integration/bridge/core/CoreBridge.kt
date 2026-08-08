@@ -22,4 +22,10 @@ interface CoreBridge {
      * Returns the last N conversation turns as (role, text) pairs.
      */
     fun conversationHistory(): List<Pair<String, String>>
+
+    /**
+     * Releases any resources held by this bridge (e.g. HTTP clients).
+     * Must be called when the integration layer is shut down.
+     */
+    fun shutdown()
 }

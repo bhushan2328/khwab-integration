@@ -1,4 +1,4 @@
-package com.toblad.khwab.integration.openai
+package com.toblad.khwab.integration.llm.providers
 
 import java.text.SimpleDateFormat
 import java.util.Date

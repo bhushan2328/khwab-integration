@@ -1,4 +1,4 @@
-package com.toblad.khwab.integration.openai
+package com.toblad.khwab.integration.llm.providers
 
 import com.toblad.khwab.integration.llm.LLMClient
 import com.toblad.khwab.integration.llm.LLMRequest
@@ -40,8 +40,20 @@ class FallbackLLMClient(
                     tryFallback(request)
                 }
             }
+        } catch (e: OpenRouterApiException) {
+            // Primary was OpenRouter and it returned an error — no further fallback.
+            when {
+                e.statusCode == 401 -> {
+                    log.warning("OpenRouter auth error — check OPENROUTER_API_KEY (status 401)")
+                    null
+                }
+                else -> {
+                    log.warning("OpenRouter error (status ${e.statusCode}), both providers failed")
+                    null
+                }
+            }
         } catch (e: Exception) {
-            log.warning("Gemini network error (${e.message}), trying OpenRouter")
+            log.warning("Primary provider network error (${e.message}), trying fallback")
             tryFallback(request)
         }
     }

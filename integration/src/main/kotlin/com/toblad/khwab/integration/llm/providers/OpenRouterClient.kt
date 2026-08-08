@@ -1,4 +1,4 @@
-package com.toblad.khwab.integration.openai
+package com.toblad.khwab.integration.llm.providers
 
 import com.toblad.khwab.integration.llm.LLMClient
 import com.toblad.khwab.integration.llm.LLMRequest
@@ -10,9 +10,11 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,42 +74,43 @@ class OpenRouterClient(
     // ── LLMClient ─────────────────────────────────────────────────────────────
 
     override suspend fun generate(request: LLMRequest): LLMResponse? {
-        return try {
-            val response = http.post("${config.baseUrl}/v1/chat/completions") {
-                contentType(ContentType.Application.Json)
-                header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
-                header("HTTP-Referer", "https://github.com/bhushan2328/khwab")
-                header("X-Title", "Khwab")
-                setBody(
-                    ChatRequest(
-                        model = config.model,
-                        messages = listOf(
-                            Message(role = "user", content = request.prompt)
-                        ),
-                        maxTokens = request.maxTokens,
-                        temperature = request.temperature
-                    )
+        val httpResponse = http.post("${config.baseUrl}/v1/chat/completions") {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer ${config.apiKey}")
+            header("HTTP-Referer", "https://github.com/bhushan2328/khwab")
+            header("X-Title", "Khwab")
+            setBody(
+                ChatRequest(
+                    model = config.model,
+                    messages = listOf(
+                        Message(role = "user", content = request.prompt)
+                    ),
+                    maxTokens = request.maxTokens,
+                    temperature = request.temperature
                 )
-            }.body<ChatResponse>()
-
-            val text = response.choices
-                .firstOrNull()
-                ?.message
-                ?.content
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
-                ?: return null
-
-            LLMResponse(
-                text = text,
-                model = response.model ?: config.model,
-                success = true
             )
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
         }
+
+        if (!httpResponse.status.isSuccess()) {
+            val errorBody = httpResponse.bodyAsText()
+            throw OpenRouterApiException(httpResponse.status.value, errorBody)
+        }
+
+        val response = httpResponse.body<ChatResponse>()
+
+        val text = response.choices
+            .firstOrNull()
+            ?.message
+            ?.content
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        return LLMResponse(
+            text = text,
+            model = response.model ?: config.model,
+            success = true
+        )
     }
 
     override fun close() {
