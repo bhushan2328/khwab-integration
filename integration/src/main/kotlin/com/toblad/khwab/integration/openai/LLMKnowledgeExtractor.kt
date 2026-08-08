@@ -26,6 +26,27 @@ class LLMKnowledgeExtractor {
     }
 
     /**
+     * Scores confidence heuristically based on answer characteristics.
+     *   Short / vague answers      → 0.55
+     *   Uncertain language         → 0.60
+     *   Normal answers             → 0.75
+     *   Detailed structured answer → 0.85
+     */
+    private fun heuristicConfidence(value: String): Float {
+        val lower = value.lowercase()
+        val uncertain = listOf(
+            "i'm not sure", "i am not sure", "may ", "might ", "possibly",
+            "approximately", "around ", "roughly", "unclear", "it depends"
+        )
+        return when {
+            value.length < 50 -> 0.55f
+            uncertain.any { lower.contains(it) } -> 0.60f
+            value.length > 300 && (value.contains('\n') || value.contains("**") || value.contains("- ")) -> 0.85f
+            else -> 0.75f
+        }
+    }
+
+    /**
      * Converts an LLM response into a [KnowledgeRecord], or null if the
      * response is not useful enough to store.
      *
@@ -52,7 +73,7 @@ class LLMKnowledgeExtractor {
             value = value,
             type = KnowledgeType.FACT,
             source = KnowledgeSource.LEARNED,
-            confidence = 0.75f
+            confidence = heuristicConfidence(value)
         )
     }
 }
