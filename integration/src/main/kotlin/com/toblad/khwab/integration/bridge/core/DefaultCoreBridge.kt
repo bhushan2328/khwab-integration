@@ -109,10 +109,17 @@ class DefaultCoreBridge(
                     execution = executionResult
                 )
 
-            val firstStep =
-                cognitiveResult.plan
-                    ?.steps
-                    ?.firstOrNull()
+            val allSteps = cognitiveResult.plan?.steps ?: emptyList()
+            val firstStep = allSteps.firstOrNull()
+
+            // Convert every plan step so VoiceService can execute them all in order.
+            val allPlans = allSteps.map { step ->
+                ExecutionPlan(
+                    action = step.action.name,
+                    target = step.target,
+                    parameters = step.parameters
+                )
+            }
 
             /**
              * Determine if a background knowledge acquisition job is needed.
@@ -138,6 +145,7 @@ class DefaultCoreBridge(
                         parameters = it.parameters
                     )
                 },
+                executionPlans = allPlans,
                 requiresAcquisition = requiresAcquisition,
                 acquisitionQuery = if (requiresAcquisition) request.input else null,
                 forgetLearnedKey = forgetLearnedKey,
@@ -167,5 +175,15 @@ class DefaultCoreBridge(
 
     fun shutdown() {
         (llmClient as? Closeable)?.close()
+    }
+
+    override fun conversationHistory(): List<Pair<String, String>> {
+        return coordinator.brain().conversationEngine.session.history
+            .all()
+            .takeLast(12)
+            .mapIndexed { idx, text ->
+                val role = if (idx % 2 == 0) "User" else "Khwab"
+                role to text
+            }
     }
 }

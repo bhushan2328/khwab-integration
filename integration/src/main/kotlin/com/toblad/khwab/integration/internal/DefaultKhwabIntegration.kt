@@ -35,4 +35,8 @@ class DefaultKhwabIntegration(
     override fun isInitialized(): Boolean {
         return initialized
     }
+
+    override fun conversationHistory(): List<Pair<String, String>> {
+        return coreBridge.conversationHistory()
+    }
 }

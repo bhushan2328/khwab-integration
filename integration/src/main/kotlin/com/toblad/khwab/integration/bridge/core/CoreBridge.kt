@@ -17,4 +17,9 @@ interface CoreBridge {
     fun process(
         request: IntegrationRequest
     ): IntegrationResponse
+
+    /**
+     * Returns the last N conversation turns as (role, text) pairs.
+     */
+    fun conversationHistory(): List<Pair<String, String>>
 }

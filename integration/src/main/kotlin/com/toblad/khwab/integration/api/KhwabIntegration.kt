@@ -31,4 +31,11 @@ interface KhwabIntegration {
      * Returns true if the integration layer is initialized.
      */
     fun isInitialized(): Boolean
+
+    /**
+     * Returns the last N conversation turns as (role, text) pairs.
+     * Used by the voice path to pass history context to Gemini.
+     * Returns an empty list if history is unavailable.
+     */
+    fun conversationHistory(): List<Pair<String, String>>
 }

@@ -31,11 +31,17 @@ data class IntegrationResponse(
     val message: String? = null,
 
     /**
-     * Optional execution plan.
+     * Optional execution plan (first step only — kept for backwards compatibility).
      *
      * Present only when an action should be executed.
      */
     val executionPlan: ExecutionPlan? = null,
+
+    /**
+     * All execution steps from the plan, in order.
+     * Use this instead of [executionPlan] when the plan may have multiple steps.
+     */
+    val executionPlans: List<ExecutionPlan> = emptyList(),
 
     /**
      * Processing metadata.
