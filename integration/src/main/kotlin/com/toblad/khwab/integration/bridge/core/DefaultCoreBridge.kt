@@ -85,7 +85,7 @@ class DefaultCoreBridge(
         return try {
 
             val cognitiveResult =
-                coordinator.process(request.input)
+                coordinator.process(request.input, screenContext = request.screenContext)
 
             /**
              * Execute the generated plan and keep the result.

@@ -141,6 +141,59 @@ object PlanExecutionAdapter {
                     target = step.target
                 )
 
+            // ── Screen / UI interaction ───────────────────────────────────────
+
+            ActionType.CLICK ->
+                ExecutionPlan(
+                    action = "CLICK",
+                    target = step.target,
+                    parameters = step.parameters
+                )
+
+            ActionType.LONG_CLICK ->
+                ExecutionPlan(
+                    action = "LONG_CLICK",
+                    target = step.target,
+                    parameters = step.parameters
+                )
+
+            ActionType.SCROLL ->
+                ExecutionPlan(
+                    action = "SCROLL",
+                    target = step.target,
+                    parameters = step.parameters   // contains "direction" → "up"/"down"
+                )
+
+            ActionType.TYPE_TEXT ->
+                ExecutionPlan(
+                    action = "TYPE_TEXT",
+                    target = step.target,
+                    parameters = step.parameters
+                )
+
+            ActionType.GO_BACK ->
+                ExecutionPlan(action = "GO_BACK")
+
+            ActionType.GO_HOME ->
+                ExecutionPlan(action = "GO_HOME")
+
+            ActionType.READ_SCREEN ->
+                ExecutionPlan(action = "READ_SCREEN")
+
+            ActionType.FIND_ELEMENT ->
+                ExecutionPlan(
+                    action = "FIND_ELEMENT",
+                    target = step.target,
+                    parameters = step.parameters
+                )
+
+            ActionType.FOCUS_ELEMENT ->
+                ExecutionPlan(
+                    action = "FOCUS_ELEMENT",
+                    target = step.target,
+                    parameters = step.parameters
+                )
+
             ActionType.UNKNOWN ->
                 ExecutionPlan(
                     action = "UNKNOWN",
