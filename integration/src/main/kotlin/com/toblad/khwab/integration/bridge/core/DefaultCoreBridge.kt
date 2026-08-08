@@ -14,6 +14,7 @@ import com.toblad.khwab.core.memory.permanent.internal.RamPermanentMemory
 import com.toblad.khwab.core.response.ResponseGenerator
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
+import com.toblad.khwab.integration.execution.PlanExecutionAdapter
 import com.toblad.khwab.integration.llm.LLMClient
 import com.toblad.khwab.integration.llm.LLMService
 import com.toblad.khwab.integration.model.error.IntegrationError
@@ -23,6 +24,9 @@ import com.toblad.khwab.integration.openai.OpenAIConfig
 import com.toblad.khwab.integration.openai.OpenAIKnowledgeProvider
 import com.toblad.khwab.integration.openai.PromptBuilder
 import java.io.Closeable
+
+/** Single source for the Gemini model name used across the integration layer. */
+const val GEMINI_MODEL = "gemini-2.0-flash"
 
 class DefaultCoreBridge(
 
@@ -54,7 +58,7 @@ class DefaultCoreBridge(
         externalProvider = llmClient?.let { client ->
             OpenAIKnowledgeProvider(
                 llmService = LLMService(client),
-                config = OpenAIConfig(apiKey = "", model = "gemini-2.0-flash")
+                config = OpenAIConfig(apiKey = "", model = GEMINI_MODEL)
             )
         },
         temporaryKnowledge = temporaryKnowledge
@@ -109,17 +113,10 @@ class DefaultCoreBridge(
                     execution = executionResult
                 )
 
-            val allSteps = cognitiveResult.plan?.steps ?: emptyList()
-            val firstStep = allSteps.firstOrNull()
-
-            // Convert every plan step so VoiceService can execute them all in order.
-            val allPlans = allSteps.map { step ->
-                ExecutionPlan(
-                    action = step.action.name,
-                    target = step.target,
-                    parameters = step.parameters
-                )
-            }
+            // Use PlanExecutionAdapter as the single source of step→plan conversion.
+            val allPlans = cognitiveResult.plan?.let { PlanExecutionAdapter.adaptAll(it) }
+                ?: emptyList()
+            val firstPlan = allPlans.firstOrNull()
 
             /**
              * Determine if a background knowledge acquisition job is needed.
@@ -138,13 +135,7 @@ class DefaultCoreBridge(
             IntegrationResponse(
                 success = true,
                 message = assistantResponse.text,
-                executionPlan = firstStep?.let {
-                    ExecutionPlan(
-                        action = it.action.name,
-                        target = it.target,
-                        parameters = it.parameters
-                    )
-                },
+                executionPlan = firstPlan,
                 executionPlans = allPlans,
                 requiresAcquisition = requiresAcquisition,
                 acquisitionQuery = if (requiresAcquisition) request.input else null,
