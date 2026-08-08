@@ -126,6 +126,15 @@ class DefaultCoreBridge(
                 cognitiveResult.decision.decision == Decision.ACQUIRE_KNOWLEDGE
 
             /**
+             * If the action is destructive, surface a confirmation prompt.
+             */
+            val requiresConfirmation =
+                cognitiveResult.decision.decision == Decision.CONFIRM_REQUIRED
+            val confirmationPrompt = if (requiresConfirmation) {
+                "${cognitiveResult.decision.reason} Do you want me to continue?"
+            } else null
+
+            /**
              * If FORGET_LEARNED was executed, surface the target key in metadata
              * so the Android layer can delete from TemporaryKnowledgeStore.
              */
@@ -134,12 +143,14 @@ class DefaultCoreBridge(
 
             IntegrationResponse(
                 success = true,
-                message = assistantResponse.text,
-                executionPlan = firstPlan,
-                executionPlans = allPlans,
+                message = if (requiresConfirmation) confirmationPrompt else assistantResponse.text,
+                executionPlan = if (requiresConfirmation) null else firstPlan,
+                executionPlans = if (requiresConfirmation) emptyList() else allPlans,
                 requiresAcquisition = requiresAcquisition,
                 acquisitionQuery = if (requiresAcquisition) request.input else null,
                 forgetLearnedKey = forgetLearnedKey,
+                requiresConfirmation = requiresConfirmation,
+                confirmationPrompt = confirmationPrompt,
                 metadata = IntegrationMetadata(
                     processingTimeMillis =
                         System.currentTimeMillis() - startTime,

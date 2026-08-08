@@ -18,9 +18,10 @@ object PlanExecutionAdapter {
     fun adaptAll(plan: Plan): List<ExecutionPlan> =
         plan.steps.map { step ->
             ExecutionPlan(
-                action     = step.action.name,
-                target     = step.target.takeIf { it.isNotBlank() },
-                parameters = step.parameters
+                action                = step.action.name,
+                target                = step.target.takeIf { it.isNotBlank() },
+                parameters            = step.parameters,
+                requiresScreenRefresh = step.requiresScreenRefresh
             )
         }
 

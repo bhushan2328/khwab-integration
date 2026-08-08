@@ -11,5 +11,12 @@ data class ExecutionPlan(
     /**
      * Message to display or speak to the user.
      */
-    val response: String? = null
+    val response: String? = null,
+
+    /**
+     * When true the Android executor must re-capture the accessibility tree
+     * after this step before proceeding to the next.
+     * Mirrors [com.toblad.khwab.core.model.PlanStep.requiresScreenRefresh].
+     */
+    val requiresScreenRefresh: Boolean = false
 )

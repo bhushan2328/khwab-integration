@@ -71,5 +71,21 @@ data class IntegrationResponse(
      * records matching this key from [TemporaryKnowledgeRepository].
      * Set when the user asks Khwab to forget learned knowledge.
      */
-    val forgetLearnedKey: String? = null
+    val forgetLearnedKey: String? = null,
+
+    /**
+     * When true, Core determined the requested action is potentially destructive.
+     * The Android layer must speak a confirmation prompt to the user and wait for
+     * explicit verbal confirmation ("yes") before re-issuing the command.
+     * [confirmationPrompt] contains the ready-to-speak confirmation question.
+     */
+    val requiresConfirmation: Boolean = false,
+
+    /**
+     * Human-readable confirmation prompt to speak to the user.
+     * Non-null when [requiresConfirmation] is true.
+     *
+     * Example: "This will permanently delete the information. Do you want me to continue?"
+     */
+    val confirmationPrompt: String? = null
 )
