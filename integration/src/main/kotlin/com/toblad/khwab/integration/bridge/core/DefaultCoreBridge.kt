@@ -11,6 +11,7 @@ import com.toblad.khwab.core.knowledge.KnowledgeEngine
 import com.toblad.khwab.core.knowledge.TemporaryKnowledgeRepository
 import com.toblad.khwab.core.memory.permanent.PermanentMemory
 import com.toblad.khwab.core.memory.permanent.internal.RamPermanentMemory
+import com.toblad.khwab.core.conversation.ConversationResponder
 import com.toblad.khwab.core.response.ResponseGenerator
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
@@ -82,6 +83,15 @@ class DefaultCoreBridge(
 
     private val responseGenerator = ResponseGenerator()
 
+    /**
+     * Used to short-circuit [requiresAcquisition]: if the ConversationResponder
+     * can already answer the input (greetings, farewells, small talk) there is
+     * no need to kick off a Gemini acquisition job — the local response takes
+     * priority in ResponseGenerator anyway, so launching acquisition would only
+     * produce a meaningless "dreaming → not found" placeholder for the user.
+     */
+    private val conversationResponder = ConversationResponder()
+
     override fun process(
         request: IntegrationRequest
     ): IntegrationResponse {
@@ -123,9 +133,19 @@ class DefaultCoreBridge(
             /**
              * Determine if a background knowledge acquisition job is needed.
              * This happens when the reasoning engine finds insufficient local knowledge.
+             *
+             * Skip acquisition entirely when ConversationResponder can already answer
+             * (e.g. "hello", "bye", "thanks") — those inputs are classified as
+             * IntentType.UNKNOWN by IntentParser and therefore hit the
+             * KnowledgeConfidenceRule → ACQUIRE_KNOWLEDGE path, but the
+             * ConversationResponder response in ResponseGenerator takes priority
+             * and the Gemini job would only produce a "dreaming → not found" placeholder.
              */
+            val conversationHandled =
+                conversationResponder.respond(cognitiveResult.intent) != null
             val requiresAcquisition =
-                cognitiveResult.decision.decision == Decision.ACQUIRE_KNOWLEDGE
+                cognitiveResult.decision.decision == Decision.ACQUIRE_KNOWLEDGE &&
+                !conversationHandled
 
             /**
              * If the action is destructive, surface a confirmation prompt.
