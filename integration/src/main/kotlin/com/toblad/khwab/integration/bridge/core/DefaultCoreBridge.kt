@@ -23,6 +23,8 @@ import com.toblad.khwab.integration.model.metadata.IntegrationMetadata
 import com.toblad.khwab.integration.llm.providers.OpenAIConfig
 import com.toblad.khwab.integration.llm.providers.OpenAIKnowledgeProvider
 import com.toblad.khwab.integration.llm.providers.PromptBuilder
+import com.toblad.khwab.integration.model.task.DynamicExecutionResponse
+import com.toblad.khwab.integration.model.task.TaskState
 import java.io.Closeable
 
 /** Single source for the Gemini model name used across the integration layer. */
@@ -172,6 +174,126 @@ class DefaultCoreBridge(
                     timestamp = System.currentTimeMillis()
                 )
             )
+        }
+    }
+
+    override fun replan(state: TaskState): DynamicExecutionResponse {
+
+        // Safety cap: if the task has exceeded limits, abort.
+        if (state.isOverLimit()) {
+            return DynamicExecutionResponse(
+                isFailed = true,
+                statusMessage = "Task exceeded the maximum number of steps or retries."
+            )
+        }
+
+        return try {
+            // Build a "remaining goal" input for Core.
+            // We describe what has already been done so Core does not repeat it,
+            // then state the original goal so it knows what's left.
+            val remainingGoalText = buildRemainingGoalText(state)
+
+            // Run the cognitive pipeline with the fresh screen as context.
+            val cognitiveResult = coordinator.process(
+                text = remainingGoalText,
+                screenContext = state.currentScreen
+            )
+
+            // If Core decides confirmation is required, surface it.
+            if (cognitiveResult.decision.decision == Decision.CONFIRM_REQUIRED) {
+                val prompt = "${cognitiveResult.decision.reason} Do you want me to continue?"
+                return DynamicExecutionResponse(
+                    requiresConfirmation = true,
+                    confirmationPrompt = prompt,
+                    statusMessage = prompt
+                )
+            }
+
+            // Extract the plan steps.
+            val steps = cognitiveResult.plan?.steps ?: emptyList()
+
+            if (steps.isEmpty()) {
+                // No steps produced → Core believes the goal is complete.
+                val response = responseGenerator.generate(
+                    cognitive = cognitiveResult,
+                    execution = null
+                )
+                return DynamicExecutionResponse(
+                    isComplete = true,
+                    statusMessage = response.text.takeIf { it.isNotBlank() }
+                        ?: "Task complete."
+                )
+            }
+
+            // Take only the first step — dynamic loop executes one step at a time.
+            val firstStep = steps.first()
+            val adaptedSteps = PlanExecutionAdapter.adaptAll(cognitiveResult.plan!!)
+            val nextPlan = adaptedSteps.first()
+
+            // Build a human-readable action description for TaskState.completedActions.
+            val actionDesc = buildActionDescription(firstStep, state)
+
+            DynamicExecutionResponse(
+                nextStep = nextPlan,
+                isComplete = false,
+                statusMessage = "Executing: ${firstStep.action.name.lowercase().replace('_', ' ')}",
+                actionDescription = actionDesc
+            )
+
+        } catch (e: Exception) {
+            DynamicExecutionResponse(
+                isFailed = true,
+                statusMessage = "Replanning failed: ${e.message ?: "unknown error"}"
+            )
+        }
+    }
+
+    /**
+     * Builds the "remaining goal" text that Core processes during replanning.
+     *
+     * Format: "[original goal]. Already done: [step1], [step2]. Current screen: [package]."
+     *
+     * This tells Core:
+     * - What the user originally wanted (stable goal)
+     * - What has already been completed (so it doesn't repeat actions)
+     * - The current context (for disambiguation)
+     */
+    private fun buildRemainingGoalText(state: TaskState): String {
+        val sb = StringBuilder()
+        sb.append(state.originalGoal)
+
+        if (state.completedActions.isNotEmpty()) {
+            sb.append(". Already done: ")
+            sb.append(state.completedActions.joinToString(", "))
+        }
+
+        if (!state.lastActionSucceeded && state.lastAction != null) {
+            sb.append(". Note: the last action (${state.lastAction}) failed — retry or try a different approach")
+        }
+
+        state.currentPackage?.let { pkg ->
+            val appName = pkg.substringAfterLast('.')
+            sb.append(". Current app: $appName")
+        }
+
+        state.currentWindowTitle?.let { title ->
+            if (title.isNotBlank()) sb.append(", window: $title")
+        }
+
+        return sb.toString()
+    }
+
+    /**
+     * Builds a short human-readable description of an action for the completed-actions log.
+     */
+    private fun buildActionDescription(
+        step: com.toblad.khwab.core.model.PlanStep,
+        state: TaskState
+    ): String {
+        val actionName = step.action.name.lowercase().replace('_', ' ')
+        return when {
+            step.target.isNotBlank() -> "$actionName '${step.target}'"
+            else -> actionName
         }
     }
 

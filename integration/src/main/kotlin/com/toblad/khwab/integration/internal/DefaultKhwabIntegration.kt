@@ -4,6 +4,8 @@ import com.toblad.khwab.integration.api.KhwabIntegration
 import com.toblad.khwab.integration.api.request.IntegrationRequest
 import com.toblad.khwab.integration.api.response.IntegrationResponse
 import com.toblad.khwab.integration.bridge.core.CoreBridge
+import com.toblad.khwab.integration.model.task.DynamicExecutionResponse
+import com.toblad.khwab.integration.model.task.TaskState
 
 /**
  * Default implementation of the Khwab Integration SDK.
@@ -27,6 +29,14 @@ class DefaultKhwabIntegration(
         }
 
         return coreBridge.process(request)
+    }
+
+    override fun replan(state: TaskState): DynamicExecutionResponse {
+        check(initialized) {
+            "KhwabIntegration has not been initialized."
+        }
+
+        return coreBridge.replan(state)
     }
 
     override fun shutdown() {
